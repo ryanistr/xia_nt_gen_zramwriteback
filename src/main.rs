@@ -38,7 +38,8 @@ const ZRAM_BACKING_DEV: &str = "/sys/block/zram0/backing_dev";
 const ZRAM_DISKSIZE: &str = "/sys/block/zram0/disksize";
 const PROP_DISK_INIT: &str = "persist.sys.zramwriteback_disk_init";
 const PROP_LAST_SUCCESS: &str = "persist.sys.zramwriteback_last_successful_size";
-const PROP_DEBUG: &str = "persist.sys.rianixia.ramboost_debug";
+const PROP_VENDOR_DEBUG: &str = "persist.vendor.rianixia.debug";
+const PROP_DEBUG: &str = "persist.sys.rianixia.debug";
 
 fn main() {
     let args: Vec<String> = env::args().collect();
@@ -215,9 +216,20 @@ fn write_to_file(path: &str, content: &str) -> Result<(), String> {
     Ok(())
 }
 
+fn debug_enabled() -> bool {
+    // Vendor alias wins; an explicit 0/false on it disables debug.
+    let raw = get_property(PROP_VENDOR_DEBUG);
+    let raw = if raw.is_empty() {
+        get_property(PROP_DEBUG)
+    } else {
+        raw
+    };
+    let raw = raw.trim();
+    raw == "1" || raw.eq_ignore_ascii_case("true")
+}
+
 fn log_debug(message: &str) {
-    let debug_prop = get_property(PROP_DEBUG);
-    if debug_prop == "true" {
+    if debug_enabled() {
         let tag = CString::new(LOG_TAG).unwrap();
         let fmt = CString::new("%s").unwrap();
         let msg = CString::new(message).unwrap();
